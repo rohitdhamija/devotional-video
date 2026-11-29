@@ -213,7 +213,7 @@ function drawLyrics(t) {
       ctx.font = `26px ${FONT}`;
       drawText(song.artist, W / 2 - ctx.measureText(song.artist).width / 2, 580, 26, INK, a * 0.65);
     }
-  } else if (!active && t > first.start && !song.strip) {
+  } else if (!active && t > first.start && !song.strip && !song.pictures) {
     const span = gapAround(t);
     const a = 0.42 * ease((t - span.from) / 1) * ease((span.to - t) / 1);
     ctx.font = `38px ${FONT}`;
@@ -325,7 +325,7 @@ function checkLayout() {
       const m = ctx.measureText(text);
       const left = W / 2 - m.width / 2, right = W / 2 + m.width / 2;
       const bottom = baselines[k] + m.actualBoundingBoxDescent, top = baselines[k] - m.actualBoundingBoxAscent;
-      if (left < SAFE.left || right > SAFE.right || top < (song.textTop || song.textBottom ? SAFE.top : (song.strip ? bandTop : RULE_Y) + 6) || bottom > SAFE.bottom) issues.push(`line ${i + 1} row ${k + 1} leaves the safe area: "${text}"`);
+      if (left < SAFE.left || right > SAFE.right || top < (song.textTop || song.textBottom ? SAFE.top : (song.strip || song.pictures ? bandTop : RULE_Y) + 6) || bottom > SAFE.bottom) issues.push(`line ${i + 1} row ${k + 1} leaves the safe area: "${text}"`);
       if (graphemes(text) > MAX_CHARS + 2) issues.push(`line ${i + 1} row ${k + 1} has ${graphemes(text)} characters: "${text}"`);
     });
     if (count > 3) issues.push(`line ${i + 1} needs ${count} rows; split it in the lyrics file`);
@@ -356,9 +356,20 @@ window.init = async (data, fonts) => {
   const mostRows = Math.max(...rows.map((line) => line.display.length));
   bandTop = mostRows === 1 ? 464 : mostRows === 2 ? 432 : 416;
   paper = makePaper();
+  if (data.pictures) {
+    const images = {};
+    for (const [name, src] of Object.entries(data.pictures.images)) { const img = new Image(); img.src = src; await img.decode(); images[name] = img; }
+    data.pictureImages = images;
+    delete data.pictures.images;
+    picLayers = [offscreen(), offscreen()];
+    picVignette = makePicVignette();
+    scroll = makeScroll();
+    return [...setupPictures(data), ...checkLayout()];
+  }
   washes = [makeHill(5, 238, 110, 0.2), makeHill(8, 288, 94, 0.36), makeHill(17, 336, 66, 0.56)];
   return checkLayout();
 };
+window.shotTable = () => shots.map((s) => ({ photo: s.photo, line: s.line, cut: s.cut, fadeFrom: s.fadeFrom, to: s.to }));
 
 // Text-only mode: solid colours and a dark outline on green. No transparency, because it would blend with the key colour.
 const TEXT_AREA = 260;
@@ -453,7 +464,147 @@ function drawStrip(t) {
   ctx.restore();
 }
 
+// ---------- Picture mode (--pictures story.json) ----------
+// The user's own illustrations fill the frame with slow drift and long crossfades; the lyrics sit on a
+// torn-edge old-paper scroll in the lower third, inked exactly as in the paper scene.
+const PIC_FADE = 2.2;          // seconds of crossfade, ending just before the shot's lyric line starts
+const PIC_ANCHOR_Y = 0.34;     // focus point height, kept above the scroll
+const PIC_MOVES = {
+  in: { zoom: [1.0, 1.09], ax: [0.5, 0.5] },
+  out: { zoom: [1.09, 1.0], ax: [0.5, 0.5] },
+  left: { zoom: [1.08, 1.08], ax: [0.56, 0.44] },
+  right: { zoom: [1.08, 1.08], ax: [0.44, 0.56] },
+  still: { zoom: [1.03, 1.03], ax: [0.5, 0.5] },
+};
+let shots, scroll, picLayers, picVignette;
+
+function picDrawCover(c, img, fx, fy, zoom, ax, ay) {
+  const s = Math.max(W / img.width, H / img.height) * zoom, w = img.width * s, h = img.height * s;
+  const x = clamp(W * ax - fx * w, W - w, 0), y = clamp(H * ay - fy * h, H - h, 0);
+  c.drawImage(img, x, y, w, h);
+}
+
+function paintShot(shot, t, layer) {
+  const c = picLayers[layer].getContext("2d");
+  const p = clamp((t - shot.from) / (shot.to - shot.from)), move = PIC_MOVES[shot.move];
+  const zoom = shot.zoom[0] + (shot.zoom[1] - shot.zoom[0]) * ease(p);
+  const fx = shot.focus[0] + (shot.focusTo[0] - shot.focus[0]) * ease(p), fy = shot.focus[1] + (shot.focusTo[1] - shot.focus[1]) * ease(p);
+  c.imageSmoothingQuality = "high";
+  picDrawCover(c, shot.img, fx, fy, zoom, move.ax[0] + (move.ax[1] - move.ax[0]) * ease(p), PIC_ANCHOR_Y);
+  return picLayers[layer];
+}
+
+function drawPictures(t) {
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#1a120b"; ctx.fillRect(0, 0, W, H);
+  let i = 0;
+  while (i + 1 < shots.length && shots[i + 1].fadeFrom <= t) i++;
+  const cur = shots[i];
+  ctx.drawImage(paintShot(cur, t, 0), 0, 0);
+  if (i > 0 && t < cur.cut) {
+    // Crossfade from the previous shot into this one.
+    const k = ease((t - cur.fadeFrom) / (cur.cut - cur.fadeFrom));
+    ctx.drawImage(paintShot(shots[i - 1], t, 1), 0, 0);
+    ctx.globalAlpha = k; ctx.drawImage(picLayers[0], 0, 0); ctx.globalAlpha = 1;
+  }
+  ctx.drawImage(picVignette, 0, 0);
+}
+
+// Warm vignette and a soft shadow under the scroll, so the illustrations sit like a painted page.
+function makePicVignette() {
+  const c = offscreen(), g = c.getContext("2d");
+  const v = g.createRadialGradient(W / 2, H * 0.4, H * 0.38, W / 2, H * 0.4, W * 0.75);
+  v.addColorStop(0, "rgba(30,16,6,0)"); v.addColorStop(1, "rgba(30,16,6,0.55)");
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+  return c;
+}
+
+// The paper scroll: a slice of the old paper with deckled (torn) top and bottom edges, a thin inner rule,
+// vermilion lozenges at both ends and a soft drop shadow.
+function makeScroll() {
+  const pad = 30, c = offscreen(), g = c.getContext("2d"), r = rng(41);
+  const top = bandTop, bottom = BAND.bottom, left = BAND.left, right = BAND.right;
+  const edge = (y0, dir) => { const pts = []; for (let x = left; x <= right; x += 6) pts.push([x, y0 + dir * (r() * 3.5 + Math.sin(x * 0.05) * 1.2)]); return pts; };
+  const topEdge = edge(top, 1), botEdge = edge(bottom, -1).reverse();
+  const shape = new Path2D();
+  topEdge.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+  shape.quadraticCurveTo(right + 6, (top + bottom) / 2, botEdge[0][0], botEdge[0][1]);
+  botEdge.forEach(([x, y]) => shape.lineTo(x, y));
+  shape.quadraticCurveTo(left - 6, (top + bottom) / 2, topEdge[0][0], topEdge[0][1]);
+  shape.closePath();
+  g.save();
+  g.shadowColor = "rgba(20,10,2,0.6)"; g.shadowBlur = 26; g.shadowOffsetY = 8;
+  g.fillStyle = "#e4d2a8"; g.fill(shape);
+  g.restore();
+  g.save(); g.clip(shape); g.globalAlpha = 0.97; g.drawImage(paper, 0, 0); g.globalAlpha = 1;
+  // Slightly darker, burnt edges.
+  const burn = g.createLinearGradient(0, top, 0, bottom);
+  burn.addColorStop(0, "rgba(110,64,24,0.28)"); burn.addColorStop(0.12, "rgba(110,64,24,0)");
+  burn.addColorStop(0.88, "rgba(110,64,24,0)"); burn.addColorStop(1, "rgba(110,64,24,0.28)");
+  g.fillStyle = burn; g.fillRect(left - pad, top - pad, right - left + pad * 2, bottom - top + pad * 2);
+  g.restore();
+  g.strokeStyle = "rgba(60,38,22,0.42)"; g.lineWidth = 1;
+  g.strokeRect(left + 12.5, top + 11.5, right - left - 25, bottom - top - 23);
+  g.fillStyle = "rgba(140,47,22,0.85)";
+  for (const x of [left + 30, right - 30]) {
+    const y = (top + bottom) / 2;
+    g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y); g.lineTo(x, y + 7); g.lineTo(x - 6, y); g.closePath(); g.fill();
+  }
+  return c;
+}
+
+function drawScroll(t) {
+  const open = bandOpen(t);
+  if (open <= 0) return;
+  // The scroll rises into place and settles back down during long instrumental passages.
+  const drop = (1 - open) * (H - bandTop + 30);
+  ctx.save();
+  ctx.globalAlpha = ease(open * 1.4);
+  ctx.translate(0, drop);
+  ctx.drawImage(scroll, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.rect(BAND.left, bandTop, BAND.right - BAND.left, BAND.bottom - bandTop); ctx.clip();
+  drawLyrics(t);
+  ctx.restore();
+}
+
+function setupPictures(data) {
+  const issues = [];
+  const lines = data.lines;
+  shots = data.pictures.shots.map((s, i) => {
+    let cut;
+    if (i === 0) cut = 0;
+    else if (s.line != null) cut = lines[s.line - 1] ? lines[s.line - 1].start - 0.25 : NaN;
+    else cut = Number(s.at);
+    if (!Number.isFinite(cut)) issues.push(`picture shot ${i + 1} (${s.photo}): give a valid "line" (1-based) or "at" (seconds)`);
+    const move = s.move ?? "in";
+    if (!PIC_MOVES[move]) issues.push(`picture shot ${i + 1}: move must be one of ${Object.keys(PIC_MOVES).join(", ")}`);
+    const focus = s.focus ?? [0.5, 0.4];
+    return { ...s, img: data.pictureImages[s.photo], cut, fadeFrom: i === 0 ? 0 : cut - PIC_FADE, move, focus, focusTo: s.focusTo ?? focus, zoom: s.zoom ?? (PIC_MOVES[move] ?? PIC_MOVES.in).zoom };
+  });
+  shots.forEach((s, i) => {
+    const next = shots[i + 1];
+    s.from = s.fadeFrom; s.to = next ? next.cut : data.duration;
+    if (!s.img) issues.push(`picture shot ${i + 1}: image "${s.photo}" was not loaded`);
+    if (next && next.fadeFrom - s.cut < 2) issues.push(`picture shot ${i + 1} (${s.photo}) is alone on screen for under 2 s; drop a shot or move a cut`);
+  });
+  return issues;
+}
+
 window.draw = (t, guides = false) => {
+  if (song.pictures) {
+    drawPictures(t);
+    drawScroll(t);
+    // Open from and close into darkness, like a lamp lit and put out.
+    const dark = Math.max(1 - ease(t / 1.6), ease((t - (song.duration - 3)) / 3));
+    if (dark > 0) { ctx.fillStyle = `rgba(14,8,4,${dark})`; ctx.fillRect(0, 0, W, H); }
+    if (song.label) {
+      ctx.font = `22px ${FONT}`; ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(0, 0, ctx.measureText(song.label).width + 24, 38);
+      ctx.fillStyle = "#fff"; ctx.fillText(song.label, 12, 27);
+    }
+    if (guides) drawGuides();
+    return;
+  }
   if (song.textTop || song.textBottom) {
     drawTextOnly(t);
     if (guides) drawGuides();
@@ -477,5 +628,5 @@ window.draw = (t, guides = false) => {
   if (guides) drawGuides();
 };
 
-window.frame = (t, type, quality) => { window.draw(t); return canvas.toDataURL(type, quality).split(",")[1]; };
+window.frame = (t, type, quality, guides = false, label = null) => { song.label = label; window.draw(t, guides); return canvas.toDataURL(type, quality).split(",")[1]; };
 window.guidedFrame = (t) => { window.draw(t, true); return canvas.toDataURL("image/png").split(",")[1]; };

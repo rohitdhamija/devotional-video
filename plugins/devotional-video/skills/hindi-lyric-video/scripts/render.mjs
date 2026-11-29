@@ -21,6 +21,8 @@ const { values: args } = parseArgs({
     "no-preview": { type: "boolean", default: false },
     "text-top": { type: "boolean", default: false },
     "text-bottom": { type: "boolean", default: false },
+    pictures: { type: "string" },
+    images: { type: "string" },
     title: { type: "string" },
     artist: { type: "string" },
     from: { type: "string" },
@@ -40,6 +42,8 @@ if (!args.align) fail("--align is required");
 if (!args["contact-sheet"] && !args.out) fail("pass --contact-sheet <png> or --out <mp4>");
 if (args.out && !args.audio) fail("--audio is required with --out");
 if (args["text-top"] && args["text-bottom"]) fail("pass only one of --text-top and --text-bottom");
+if (args.pictures && (args.strip || args["text-top"] || args["text-bottom"])) fail("--pictures draws its own scroll; drop --strip/--text-top/--text-bottom");
+if (args.pictures && !args.images) fail("--pictures needs --images <folder>");
 for (const path of [args.out, args["contact-sheet"]]) if (path) guard(path);
 
 const song = JSON.parse(readFileSync(args.align, "utf8"));
@@ -49,6 +53,26 @@ song.strip = args.strip;
 song.noPreview = args["no-preview"];
 song.textTop = args["text-top"];
 song.textBottom = args["text-bottom"];
+
+// Picture mode: story.json lists { photo, line | at, move, focus, focusTo, zoom, why } per shot.
+// Each image is scaled to at most 1920 px wide as a JPEG and handed to the page as a data URL.
+let story = null;
+if (args.pictures) {
+  story = JSON.parse(readFileSync(args.pictures, "utf8"));
+  const tmp = mkdtempSync(join(tmpdir(), "lyric-pics-"));
+  const images = {};
+  for (const shot of story.shots ?? []) {
+    if (images[shot.photo]) continue;
+    const src = join(args.images, shot.photo ?? "");
+    if (!existsSync(src)) fail(`picture not found: ${src}`);
+    const dst = join(tmp, `${Object.keys(images).length}.jpg`);
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", src, "-vf", "scale='min(1920,iw)':-2:flags=lanczos", "-q:v", "2", dst]);
+    if (r.status !== 0) fail(`could not read picture ${src}`);
+    images[shot.photo] = `data:image/jpeg;base64,${readFileSync(dst).toString("base64")}`;
+  }
+  rmSync(tmp, { recursive: true, force: true });
+  song.pictures = { shots: story.shots, images };
+}
 
 const font = (subset) =>
   readFileSync(join(here, `../node_modules/@fontsource/tiro-devanagari-hindi/files/tiro-devanagari-hindi-${subset}-400-normal.woff2`)).toString("base64");
@@ -67,6 +91,15 @@ if (issues.length) {
   await browser.close();
   fail("Layout problems:\n" + issues.join("\n"));
 }
+let shotTable = [];
+if (story) {
+  shotTable = await page.evaluate(() => window.shotTable());
+  console.log(`${shotTable.length} picture shots:`);
+  shotTable.forEach((s, i) => {
+    const line = s.line ? `L${s.line} ${song.lines[s.line - 1].text}` : "opening";
+    console.log(`  ${String(i + 1).padStart(2)}  ${s.cut.toFixed(1).padStart(6)}s  ${(s.to - s.fadeFrom).toFixed(1).padStart(5)}s  ${s.photo.padEnd(48)} ${line}`);
+  });
+}
 
 function contactSheetTimes() {
   // Intro, a mid-word moment in evenly spaced lines, and the longest instrumental gap if there is one.
@@ -84,16 +117,30 @@ function contactSheetTimes() {
   return times.sort((a, b) => a - b).slice(0, 6);
 }
 
+// Picture mode: one still per shot, at a mid-word moment of the first lyric line sung over it (or mid-shot).
+function storyboardTimes() {
+  return shotTable.map((s) => {
+    const settled = s.cut + 0.6;
+    const line = song.lines.find((l) => l.start >= s.cut - 0.5 && l.end <= s.to);
+    if (!line) return { t: (settled + s.to) / 2, s };
+    const w = line.words[Math.floor(line.words.length / 2)];
+    return { t: Math.max(settled, (w.start + w.end) / 2), s };
+  });
+}
+
 if (args["contact-sheet"]) {
   const dir = mkdtempSync(join(tmpdir(), "lyric-stills-"));
-  const times = contactSheetTimes();
-  for (const [i, t] of times.entries()) {
-    const data = await page.evaluate((x, g) => (g ? window.guidedFrame(x) : window.frame(x, "image/png")), t, args.guides);
+  const board = story ? storyboardTimes() : contactSheetTimes().map((t) => ({ t }));
+  const times = board.map((b) => b.t);
+  for (const [i, { t, s }] of board.entries()) {
+    const label = s ? `${i + 1}  ${t.toFixed(1)}s  ${s.photo.replace(/\.[a-z]+$/i, "")}` : null;
+    const data = await page.evaluate((x, g, l) => window.frame(x, "image/png", undefined, g, l), t, args.guides, label);
     writeFileSync(join(dir, `s${i}.png`), Buffer.from(data, "base64"));
   }
   await browser.close();
+  const cols = story ? 4 : 3, rows = Math.ceil(times.length / cols);
   const result = spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", "1", "-i", join(dir, "s%d.png"),
-    "-vf", "scale=640:360:flags=lanczos,tile=3x2:padding=6:color=0x241a12", "-frames:v", "1", resolve(args["contact-sheet"])], { stdio: "inherit" });
+    "-vf", `scale=640:360:flags=lanczos,tile=${cols}x${rows}:padding=6:color=0x241a12`, "-frames:v", "1", resolve(args["contact-sheet"])], { stdio: "inherit" });
   rmSync(dir, { recursive: true, force: true });
   if (result.status !== 0) process.exit(1);
   console.log(`contact sheet: ${args["contact-sheet"]}`);

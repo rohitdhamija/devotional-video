@@ -1,6 +1,6 @@
 ---
 name: hindi-lyric-video
-description: Turns a Hindi song MP3 and its Devanagari lyrics (one sung line per row) into a calm old-paper lyric video with an ink-wash scene and words that darken as they are sung. Use when the user runs /hindi-lyric-video or asks for a Hindi or Devanagari lyric video.
+description: Turns a Hindi song MP3 and its Devanagari lyrics (one sung line per row) into a calm old-paper lyric video with an ink-wash scene, or the user's own story illustrations, and words that darken as they are sung. Use when the user runs /hindi-lyric-video or asks for a Hindi or Devanagari lyric video.
 argument-hint: <song.mp3> <lyrics.txt> [title] [artist]
 ---
 
@@ -43,6 +43,12 @@ Everything is drawn in code. Use no stock footage or image generators. Use only 
 
 6. **Verify and report.** Use `ffprobe` to confirm the settings below, and check that the video and audio durations match. Give the user the file path and the timing scores.
 
+**Picture mode (the user's own illustrations):** when the user supplies a folder of images that tell the song's story, add `--pictures story.json --images <folder>` to both the contact-sheet and final commands. The pictures replace the ink-wash scene: each fills the frame with a slow zoom or pan and crossfades over 2.2 s into the next, finishing just before its lyric line starts. The lyrics sit on a torn-edge old-paper scroll in the lower third (inside the safe area), inked exactly as in the paper scene. The scroll lowers during instrumental gaps over 6 s, and the video opens from and closes into darkness. There are no beat cuts or slams, so this suits devotional, story and bhajan songs.
+- Look at every image with Read first. Two files can be identical (check with `md5`), so use one of them.
+- Write `story.json` like this: `{ "shots": [ { "photo": "file.png", "move": "in", "focus": [0.4, 0.35], "why": "…" }, { "line": 5, "photo": "…", "move": "right", "focusTo": [0.7, 0.3], "zoom": [1.1, 1.2] } ] }`. The first shot starts at 0. Every later shot needs `line` (the 1-based lyric row it arrives on) or `at` (seconds). `move` is `in`, `out`, `left`, `right` or `still`. `focus` and `focusTo` are the point to keep in view, as fractions of the image's width and height; it is held at 34% of the frame height, above the scroll. `zoom` overrides the move's zoom range. Write a `why` for every shot.
+- Match each picture to the meaning of its line, keep faces above the scroll, and reuse a picture only with a clearly different framing (for example wide, then tight in a later chorus). Each shot must be alone on screen for at least 2 s.
+- In picture mode the contact sheet is a storyboard: one labelled still per shot, 4 across. The render also prints the shot table. Render a 30 s test clip with `--from/--to` that covers a crossfade, and show it with the storyboard before the final render.
+
 **Lyrics strip for overlays:** add `--strip` to the contact-sheet and final commands to draw only a paper band of lyrics on solid green (`#00B140`), still 1280x720. The band closes during gaps over 6 seconds. In iMovie, put the clip above the footage and choose **Green/Blue Screen** under Video Overlay Settings.
 
 **Text only at the top:** add `--text-top` to draw just the lyrics at the top of the frame on solid green, with no paper. Text is cream with a dark outline so it reads on any footage, and the current word turns saffron. Use only when the user asks for it, because captions default to bottom-centre. Key it out the same way as the strip.
@@ -76,5 +82,5 @@ Everything is drawn in code. Use no stock footage or image generators. Use only 
 
 - `setup.sh`: runs the kinetic-lyrics setup and links the shared `node_modules`.
 - `scripts/align.py`: romanizes Devanagari and runs MMS_FA forced alignment.
-- `scripts/scene.js`: the old-paper canvas scene and the safe-area check.
+- `scripts/scene.js`: the old-paper canvas scene, picture mode (illustrations and paper scroll) and the safe-area check.
 - `scripts/render.mjs`: contact sheet and final encode.

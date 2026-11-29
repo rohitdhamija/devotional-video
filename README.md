@@ -33,7 +33,7 @@ Claude stops for your approval at a contact sheet before each final render, and 
 
 | Skill | Input | Output |
 |---|---|---|
-| `/hindi-lyric-video song.mp3 lyrics.txt [title] [artist]` | A Hindi song and its Devanagari lyrics | A calm old-paper video with an ink-wash landscape (the sun crosses the page, a boat drifts down the river) and words that darken as they are sung. It can also make green-screen lyric strips for overlaying on your own footage. |
+| `/hindi-lyric-video song.mp3 lyrics.txt [title] [artist]` | A Hindi song and its Devanagari lyrics | A calm old-paper video with an ink-wash landscape (the sun crosses the page, a boat drifts down the river) and words that darken as they are sung. With `--pictures story.json --images <folder>` it uses your own story illustrations instead, with slow crossfades and the lyrics on a paper scroll. It can also make green-screen lyric strips for overlaying on your own footage. |
 | `/kinetic-lyrics song.mp3 lyrics.txt` | Any song and its lyrics | Beat-synced kinetic typography, where big words slam in as they are sung and the type kicks on every detected beat. |
 | `/photo-lyric-story photos/ song.mp3 lyrics.txt [title] [end text]` | A folder of photos (JPEG, PNG, WebP or HEIC), a song and its lyrics | A photo-story slideshow for a wedding, birthday or farewell. Claude looks at each photo and matches it to the lyric line it fits. Photos pan and zoom slowly, cuts land on the beat, and kinetic lyrics run in the lower third. It has an optional title card and end card, and `--hd` gives 1080p for a projector. |
 
