@@ -23,6 +23,7 @@ const { values: args } = parseArgs({
     "text-bottom": { type: "boolean", default: false },
     pictures: { type: "string" },
     images: { type: "string" },
+    "scroll-bottom": { type: "string" },
     title: { type: "string" },
     artist: { type: "string" },
     from: { type: "string" },
@@ -72,6 +73,10 @@ if (args.pictures) {
   }
   rmSync(tmp, { recursive: true, force: true });
   song.pictures = { shots: story.shots, images };
+  if (args["scroll-bottom"]) {
+    song.scrollBottom = Number(args["scroll-bottom"]);
+    if (!(song.scrollBottom >= 630 && song.scrollBottom <= 712)) fail("--scroll-bottom must be between 630 (safe-area default) and 712");
+  }
 }
 
 const font = (subset) =>
