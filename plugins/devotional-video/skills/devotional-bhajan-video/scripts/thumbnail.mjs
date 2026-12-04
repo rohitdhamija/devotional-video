@@ -28,11 +28,13 @@ body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:P}
 .bg{position:absolute;inset:0;background:url(data:image/png;base64,${readFileSync(frame).toString("base64")}) center/cover}
 .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,5,10,0) 45%,rgba(40,8,12,.72) 78%,rgba(40,8,12,.85))}
 .t{position:absolute;left:0;right:0;text-align:center}
-.title{bottom:${a.sub ? 118 : 70}px;font-size:${titlePx}px;line-height:1;color:#ffd24a;-webkit-text-stroke:14px #5a0d12;paint-order:stroke fill;text-shadow:0 6px 24px rgba(0,0,0,.6)}
-.sub{bottom:52px;font-size:58px;color:#fff6e0;-webkit-text-stroke:8px #5a0d12;paint-order:stroke fill}
+.stack{position:absolute;left:0;right:0;bottom:40px;display:flex;flex-direction:column;align-items:center;gap:22px}
+.stack .t{position:static}
+.title{font-size:${titlePx}px;line-height:1.2;color:#ffd24a;-webkit-text-stroke:14px #5a0d12;paint-order:stroke fill;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.sub{font-size:58px;line-height:1.3;color:#fff6e0;-webkit-text-stroke:8px #5a0d12;paint-order:stroke fill}
 .tag{top:34px;right:46px;left:auto;font-size:34px;color:#fff;background:rgba(122,20,26,.85);padding:6px 22px 10px;border-radius:40px;border:3px solid #ffc94a}
 </style><div class=bg></div><div class=shade></div>
-${a.tag ? `<div class="t tag">${esc(a.tag)}</div>` : ""}<div class="t title">${esc(a.title)}</div>${a.sub ? `<div class="t sub">${esc(a.sub)}</div>` : ""}`;
+${a.tag ? `<div class="t tag">${esc(a.tag)}</div>` : ""}<div class=stack><div class="t title">${esc(a.title)}</div>${a.sub ? `<div class="t sub">${esc(a.sub)}</div>` : ""}</div>`;
 const b = await puppeteer.launch({ headless: true }); const p = await b.newPage();
 await p.setViewport({ width: 1280, height: 720 }); await p.setContent(html); await p.evaluate(() => document.fonts.ready);
 writeFileSync(a.out, await p.screenshot({ type: "png" })); await b.close(); console.log(`thumbnail: ${a.out}`);
