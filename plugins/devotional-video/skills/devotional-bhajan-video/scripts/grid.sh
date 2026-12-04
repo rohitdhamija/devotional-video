@@ -3,7 +3,7 @@
 # plus 2x/3x zoomed crops of the lower-left wall (niches) and the arch centre.
 # Usage: bash grid.sh <image> <out-dir>
 set -euo pipefail
-SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"; IMG="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
+SKILL_DIR="$(cd "$(dirname "$0")/.." && pwd)"; IMG="$(cd "$(dirname "$1")" && printf '%s/%s' "$(pwd)" "$(basename "$1")")"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
 cd "$SKILL_DIR/../kinetic-lyrics"
 node scripts/background.mjs --image "$IMG" --zoom 1 --flowers 0 --still 0.01 --out "$OUT/plain.png" --overwrite >/dev/null
 ffmpeg -v error -y -i "$OUT/plain.png" -vf "drawgrid=w=40:h=40:t=1:c=red@0.4" "$OUT/grid.png"

@@ -265,7 +265,7 @@ if (args.still) {
   }
   await browser.close(); process.exit(0);
 }
-if (existsSync(args.out) && !args.overwrite) fail(`${args.out} exists; ask the user, then pass --overwrite`);
+if (existsSync(args.out) && !args.overwrite) fail(`${args.out} exists; ask the user, then add --overwrite`);
 const frames = Math.round(Number(args.duration) * FPS);
 const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-",
   "-vf", `scale=${W}:${H}:in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p`,

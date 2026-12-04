@@ -37,12 +37,12 @@ function fail(message) {
   process.exit(2);
 }
 function guard(path) {
-  if (existsSync(path) && !args.overwrite) fail(`${path} exists; ask the user, then pass --overwrite`);
+  if (existsSync(path) && !args.overwrite) fail(`${path} exists; ask the user, then add --overwrite`);
 }
 if (!args.align) fail("--align is required");
-if (!args["contact-sheet"] && !args.out) fail("pass --contact-sheet <png> or --out <mp4>");
+if (!args["contact-sheet"] && !args.out) fail("give --contact-sheet <png> or --out <mp4>");
 if (args.out && !args.audio) fail("--audio is required with --out");
-if (args["text-top"] && args["text-bottom"]) fail("pass only one of --text-top and --text-bottom");
+if (args["text-top"] && args["text-bottom"]) fail("use only one of --text-top and --text-bottom");
 if (args.pictures && (args.strip || args["text-top"] || args["text-bottom"])) fail("--pictures draws its own scroll; drop --strip/--text-top/--text-bottom");
 if (args.pictures && !args.images) fail("--pictures needs --images <folder>");
 for (const path of [args.out, args["contact-sheet"]]) if (path) guard(path);

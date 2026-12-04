@@ -9,7 +9,7 @@
       "name": "devotional-video",
       "source": "./plugins/devotional-video",
       "description": "Four skills: devotional-bhajan-video (temple dawn-to-sunrise lyric video, Shorts, thumbnail, YouTube details), hindi-lyric-video (old-paper ink-wash lyric video), kinetic-lyrics (beat-synced kinetic typography) and photo-lyric-story (photo slideshow matched to the lyrics).",
-      "version": "1.3.3",
+      "version": "1.3.4",
       "category": "media"
     }
   ]

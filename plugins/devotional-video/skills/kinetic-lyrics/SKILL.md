@@ -74,7 +74,7 @@ Keys are lyric words in any case without punctuation, and a list cycles on each 
 
 **1080p for a big screen:** add `--hd` to the contact-sheet and final commands to get 1920x1080. The same layout and safe area are drawn at 1.5x, so this is not an upscale. A `--background` video should also be 1920x1080. Landscape only.
 
-**Overwriting:** `align.py`, `beats.py` and `render.mjs` refuse to replace an existing file. Ask the user first, and pass `--overwrite` only after they agree.
+**Overwriting:** `align.py`, `beats.py` and `render.mjs` refuse to replace an existing file. Ask the user first, and add `--overwrite` only after they agree.
 
 ## Render settings
 

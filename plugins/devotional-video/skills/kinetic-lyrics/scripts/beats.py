@@ -150,7 +150,7 @@ def main():
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()
     if Path(args.out).exists() and not args.overwrite:
-        sys.exit(f"{args.out} exists; ask the user, then pass --overwrite")
+        sys.exit(f"{args.out} exists; ask the user, then add --overwrite")
 
     wave = load(args.audio)
     duration = len(wave) / RATE

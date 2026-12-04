@@ -45,7 +45,7 @@ Use only the user's own photos and songs. Do not add stock footage, generated im
    node SKILL/scripts/slideshow.mjs --story work/story.json --align work/alignment.json --beats work/beats.json --photos work/photos --out work/photos_track.mp4
    ```
 
-7. **Lyric contact sheet, test clip and approval.** Run from `KINETIC`, passing `--tail` with the story's `tail` value:
+7. **Lyric contact sheet, test clip and approval.** Run from `KINETIC`, adding `--tail` with the story's `tail` value:
    ```bash
    node scripts/render.mjs --align work/alignment.json --beats work/beats.json --background work/photos_track.mp4 --text-box 64,452,1152,178 --tail 4 --contact-sheet /abs/work/contact_sheet.png
    node scripts/render.mjs ... --audio song.mp3 --from 43 --to 58 --out /abs/work/test_clip.mp4

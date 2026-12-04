@@ -178,7 +178,7 @@ def main():
     args = ap.parse_args()
 
     if Path(args.out).exists() and not args.overwrite:
-        sys.exit(f"{args.out} exists; ask the user, then pass --overwrite")
+        sys.exit(f"{args.out} exists; ask the user, then add --overwrite")
 
     rate = torchaudio.pipelines.MMS_FA.sample_rate
     wave = load_audio(args.vocals or args.audio, rate)

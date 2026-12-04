@@ -16,5 +16,5 @@ if start >= 0:
             if struct.unpack(order + "H", entry[:2])[0] == 0x0112:
                 value = struct.unpack(order + "H", entry[8:10])[0]
     except struct.error:
-        pass
+        ...  # malformed EXIF: keep the default orientation
 print(value)

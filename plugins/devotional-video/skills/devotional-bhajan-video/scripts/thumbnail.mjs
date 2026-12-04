@@ -13,7 +13,7 @@ import puppeteer from "puppeteer";
 const { values: a } = parseArgs({ options: { bg: { type: "string" }, at: { type: "string", default: "0" }, title: { type: "string" }, sub: { type: "string", default: "" },
   tag: { type: "string", default: "" }, out: { type: "string" }, overwrite: { type: "boolean", default: false } } });
 if (!a.bg || !a.title || !a.out) { console.error("--bg, --title and --out are required"); process.exit(2); }
-if (existsSync(a.out) && !a.overwrite) { console.error(`${a.out} exists; ask the user, then pass --overwrite`); process.exit(2); }
+if (existsSync(a.out) && !a.overwrite) { console.error(`${a.out} exists; ask the user, then add --overwrite`); process.exit(2); }
 const frame = join(mkdtempSync(join(tmpdir(), "thumb-")), "f.png");
 if (/\.(png|jpe?g|webp)$/i.test(a.bg)) execFileSync("ffmpeg", ["-v", "error", "-y", "-i", a.bg, "-vf", "scale=1280:720", frame]);
 else execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", a.at, "-i", a.bg, "-frames:v", "1", "-vf", "scale=1280:720", frame]);

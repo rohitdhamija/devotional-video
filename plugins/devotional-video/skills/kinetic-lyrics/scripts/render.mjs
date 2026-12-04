@@ -45,10 +45,10 @@ function fail(message) {
   process.exit(2);
 }
 if (!args.align || !args.beats) fail("--align and --beats are required");
-if (!args["contact-sheet"] && !args.out) fail("pass --contact-sheet <png> or --out <mp4>");
+if (!args["contact-sheet"] && !args.out) fail("give --contact-sheet <png> or --out <mp4>");
 if (args.out && !args.audio) fail("--audio is required with --out");
 for (const path of [args.out, args["contact-sheet"]]) {
-  if (path && existsSync(path) && !args.overwrite) fail(`${path} exists; ask the user, then pass --overwrite`);
+  if (path && existsSync(path) && !args.overwrite) fail(`${path} exists; ask the user, then add --overwrite`);
 }
 
 const song = JSON.parse(readFileSync(args.align, "utf8"));
@@ -86,7 +86,7 @@ if (args["text-box"]) {
   song.textBox = args["text-box"].split(",").map(Number);
   if (song.textBox.length !== 4 || song.textBox.some((v) => !(v >= 0))) fail("--text-box is x,y,width,height in pixels");
 }
-if (args.background && args.green) fail("pass --green or --background, not both");
+if (args.background && args.green) fail("use --green or --background, not both");
 if (args.background && (args.style === "sketch" || args.drawings)) fail("--background shows lyrics only; drop --style sketch and --drawings");
 if (args.background && !existsSync(args.background)) fail(`${args.background} not found`);
 if (args.green && (args.style === "sketch" || args.drawings)) fail("--green shows lyrics only; drop --style sketch and --drawings");

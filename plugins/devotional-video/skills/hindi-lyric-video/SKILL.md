@@ -63,7 +63,7 @@ Everything is drawn in code. Use no stock footage or image generators. Use only 
 
 **Next-line preview:** add `--no-preview` to hide the faint upcoming line, for example when every row of a chant is identical.
 
-**Overwriting:** `align.py` and `render.mjs` refuse to replace an existing file. Ask the user first, and pass `--overwrite` only after they agree.
+**Overwriting:** `align.py` and `render.mjs` refuse to replace an existing file. Ask the user first, and add `--overwrite` only after they agree.
 
 ## Render settings
 

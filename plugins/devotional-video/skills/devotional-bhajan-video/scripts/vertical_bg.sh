@@ -5,7 +5,7 @@
 # Usage: bash vertical_bg.sh <landscape_bg.mp4> <out.mp4> [--overwrite]
 set -euo pipefail
 IN="$1"; OUT="$2"
-[ -e "$OUT" ] && [ "${3:-}" != "--overwrite" ] && { echo "$OUT exists; ask the user, then pass --overwrite" >&2; exit 2; }
+[ -e "$OUT" ] && [ "${3:-}" != "--overwrite" ] && { echo "$OUT exists; ask the user, then add --overwrite" >&2; exit 2; }
 MASK="$(mktemp -d)/bandmask.png"
 ffmpeg -v error -y -f lavfi -i "color=black:s=1080x912,format=gray" -vf "geq=lum='255*min(1\,min(Y/60\,(911-Y)/60))'" -frames:v 1 "$MASK"
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$IN")

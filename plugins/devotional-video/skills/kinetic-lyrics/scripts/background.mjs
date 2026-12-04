@@ -20,7 +20,7 @@ const { values: args } = parseArgs({
 });
 const fail = (m) => { console.error(m); process.exit(2); };
 if (!args.image || !args.out || (!args.duration && !args.still)) fail("--image, --out and --duration (or --still <sec>) are required");
-if (existsSync(args.out) && !args.overwrite) fail(`${args.out} exists; ask the user, then pass --overwrite`);
+if (existsSync(args.out) && !args.overwrite) fail(`${args.out} exists; ask the user, then add --overwrite`);
 const [W, H] = args.vertical ? [1080, 1920] : [1280, 720];
 const mime = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" }[extname(args.image).toLowerCase()];
 if (!mime) fail("--image must be png, jpg or webp");

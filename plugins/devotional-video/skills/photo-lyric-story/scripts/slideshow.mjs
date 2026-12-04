@@ -4,7 +4,7 @@
 // Usage:
 //   node slideshow.mjs --story story.json --align alignment.json --beats beats.json --photos work/photos --storyboard sb.png
 //   node slideshow.mjs ... --out photos.mp4 [--hd] [--overwrite]
-// --hd draws the same layout at 1.5x for a sharp 1920x1080 track (for big screens); pass --hd to kinetic-lyrics too.
+// --hd draws the same layout at 1.5x for a sharp 1920x1080 track (for big screens); add --hd to kinetic-lyrics too.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -24,8 +24,8 @@ const { values: args } = parseArgs({
 });
 const fail = (m) => { console.error(m); process.exit(2); };
 for (const k of ["story", "align", "beats", "photos"]) if (!args[k]) fail(`--${k} is required`);
-if (!args.out && !args.storyboard) fail("pass --storyboard <png> or --out <mp4>");
-for (const p of [args.out, args.storyboard]) if (p && existsSync(p) && !args.overwrite) fail(`${p} exists; ask the user, then pass --overwrite`);
+if (!args.out && !args.storyboard) fail("give --storyboard <png> or --out <mp4>");
+for (const p of [args.out, args.storyboard]) if (p && existsSync(p) && !args.overwrite) fail(`${p} exists; ask the user, then add --overwrite`);
 
 const story = JSON.parse(readFileSync(args.story, "utf8"));
 const song = JSON.parse(readFileSync(args.align, "utf8"));
